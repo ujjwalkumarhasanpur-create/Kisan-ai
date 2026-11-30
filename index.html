@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>किसान और व्यापार - वॉइस सहायक</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        header {
+            background-color: #2e7d32;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .tabs {
+            display: flex;
+            background: #e8f5e9;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #2e7d32;
+        }
+        .tab-btn.active {
+            background-color: #ffffff;
+            border-bottom: 3px solid #2e7d32;
+        }
+        .container {
+            padding: 20px;
+            max-width: 500px;
+            margin: auto;
+        }
+        .mic-section {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .mic-btn {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+        .mic-btn:active {
+            transform: scale(0.95);
+        }
+        .mic-btn.listening {
+            background-color: #388e3c;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(56, 142, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0); }
+        }
+        .status {
+            margin-top: 10px;
+            font-size: 15px;
+            color: #555;
+            min-height: 20px;
+        }
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        .khata-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .khata-item:last-child {
+            border-bottom: none;
+        }
+        .hint {
+            font-size: 13px;
+            color: #666;
+            background: #fff9c4;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<header>🌾 किसान और व्यापार सहायक</header>
+
+<div class="tabs">
+    <button id="btnDukan" class="tab-btn active" onclick="switchTab('dukan')">🏪 दुकानदार (खाता)</button>
+    <button id="btnKisan" class="tab-btn" onclick="switchTab('kisan')">👨‍🌾 किसान (जानकारी)</button>
+</div>
+
+<div class="container">
+    <div class="mic-section">
+        <button id="micBtn" class="mic-btn" onclick="startListening()">🎤</button>
+        <div id="statusText" class="status">बोलने के लिए माइक दबाएं</div>
+    </div>
+
+    <div id="dukanSection">
+        <div class="hint">
+            💡 <b>बोलकर देखें:</b> "रमेश के नाम 500 रुपये खाद के लिखो"
+        </div>
+        <div class="card">
+            <h3>📒 उधार और बिक्री खाता</h3>
+            <div id="khataList">
+                <div class="khata-item">
+                    <span><b>रमेश</b> (खाद)</span>
+                    <span style="color:red; font-weight:bold;">₹ 500</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="kisanSection" style="display:none;">
+        <div class="hint">
+            💡 <b>बोलकर पूछें:</b> "आज मंडी भाव क्या है?", "मौसम कैसा रहेगा?", या "सरकारी योजना बताओ"
+        </div>
+        <div class="card">
+            <h3>📢 सहायक का जवाब</h3>
+            <p id="kisanReply">माइक दबाकर अपना सवाल पूछें...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentTab = 'dukan';
+    const statusText = document.getElementById('statusText');
+    const micBtn = document.getElementById('micBtn');
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('btnDukan').classList.remove('active');
+        document.getElementById('btnKisan').classList.remove('active');
+
+        if (tab === 'dukan') {
+            document.getElementById('btnDukan').classList.add('active');
+            document.getElementById('dukanSection').style.display = 'block';
+            document.getElementById('kisanSection').style.display = 'none';
+        } else {
+            document.getElementById('btnKisan').classList.add('active');
+            document.getElementById('dukanSection').style.display = 'none';
+            document.getElementById('kisanSection').style.display = 'block';
+        }
+    }
+
+    function speakHindi(text) {
+        window.speechSynthesis.cancel();
+        const speech = new SpeechSynthesisUtterance(text);
+        speech.lang = 'hi-IN';
+        window.speechSynthesis.speak(speech);
+    }
+
+    function startListening() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert("आपका ब्राउज़र वॉइस फीचर सपोर्ट नहीं करता। कृपया Google Chrome का उपयोग करें।");
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.interimResults = false;
+
+        recognition.onstart = function() {
+            micBtn.classList.add('listening');
+            statusText.innerText = "सुन रहा हूँ... बोलिए";
+        };
+
+        recognition.onresult = function(event) {
+            const firstResult = event.results.item(0);
+            const transcript = firstResult.item(0).transcript;
+            statusText.innerText = `आपने कहा: "${transcript}"`;
+            processVoiceCommand(transcript);
+        };
+
+        recognition.onerror = function(event) {
+            statusText.innerText = "त्रुटि: " + event.error + " (कृपया माइक की अनुमति दें)";
+        };
+
+        recognition.onend = function() {
+            micBtn.classList.remove('listening');
+        };
+
+        recognition.start();
+    }
+
+    function processVoiceCommand(text) {
+        if (currentTab === 'dukan') {
+            const khataList = document.getElementById('khataList');
+            const newItem = document.createElement('div');
+            newItem.className = 'khata-item';
+            
+            const amountMatch = text.match(/\d+/);
+            const amount = amountMatch ? amountMatch.at(0) : "0";
+
+            newItem.innerHTML = `<span>${text}</span> <span style="color:red; font-weight:bold;">₹ ${amount}</span>`;
+            khataList.prepend(newItem);
+
+            speakHindi("जी, खाता में एंट्री लिख दी गई है।");
+        } else {
+            const replyBox = document.getElementById('kisanReply');
+            let answer = "";
+
+            if (text.includes("मंडी") || text.includes("भाव")) {
+                answer = "आज गेहूं का भाव 2450 रुपये प्रति क्विंटल और धान का भाव 2200 रुपये प्रति क्विंटल है।";
+            } else if (text.includes("मौसम") || text.includes("बारिश")) {
+                answer = "आज मौसम साफ रहेगा और तापमान 28 डिग्री सेल्सियस के आसपास रहने की संभावना है।";
+            } else if (text.includes("योजना") || text.includes("सब्सिडी")) {
+                answer = "पीएम किसान सम्मान निधि के तहत किसानों को सालाना 6000 रुपये और खाद व सोलर पंप पर 50 प्रतिशत तक सब्सिडी मिल रही है।";
+            } else {
+                answer = "क्षमा करें, इसके लिए आप मंडी भाव, मौसम या सरकारी योजना के बारे में पूछ सकते हैं।";
+            }
+
+            replyBox.innerText = answer;
+            speakHindi(answer);
+        }
+    }
+</script>
+
+</body>
+</html>
